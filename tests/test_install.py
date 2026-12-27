@@ -1,5 +1,6 @@
 """The README quickstart has to work after a plain `pip install -e .`."""
 
+import os
 import subprocess
 import sys
 import tomllib
@@ -23,7 +24,8 @@ def test_cli_imports_a_target_from_the_current_folder(tmp_path: Path) -> None:
         "import sys; sys.path = [p for p in sys.path if p]; "
         "from evalgate.cli import _build_adapter; print(_build_adapter('my_bot:answer').name)"
     )
+    env = {**os.environ, "PYTHONPATH": str(ROOT / "src")}  # CI runs tests before installing
     result = subprocess.run(
-        [sys.executable, "-P", "-c", code], cwd=tmp_path, capture_output=True, text=True
+        [sys.executable, "-P", "-c", code], cwd=tmp_path, env=env, capture_output=True, text=True
     )
     assert result.stdout.strip() == "my_bot:answer", result.stderr
