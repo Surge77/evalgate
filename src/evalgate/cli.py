@@ -2,6 +2,7 @@
 
 import asyncio
 import importlib
+import sys
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
@@ -101,9 +102,17 @@ def run(
     console.print(f"report written to [bold]{report_path}[/bold]")
 
 
+def _allow_local_modules() -> None:
+    """Let specs name modules in the current folder, as `python -m evalgate.cli` does."""
+    cwd = str(Path.cwd())
+    if cwd not in sys.path:
+        sys.path.insert(0, cwd)
+
+
 def _build_adapter(target: str) -> Adapter:
     if target.startswith(("http://", "https://")):
         return HttpAdapter(target)
+    _allow_local_modules()
     return CallableAdapter.from_spec(target)
 
 
@@ -121,6 +130,7 @@ def _load_judge_provider(spec: str | None) -> Provider | None:
     module_path, _, attr = spec.partition(":")
     if not module_path or not attr:
         raise ValueError(f"invalid judge provider spec {spec!r}, expected 'module:attr'")
+    _allow_local_modules()
     candidate: object = getattr(importlib.import_module(module_path), attr)
     if not isinstance(candidate, Provider):
         raise ValueError(f"judge provider {spec!r} does not implement Provider")
